@@ -136,10 +136,12 @@ class Renderer{
     for(const q of this.queue){ if(q.o.add)ad.push(q); else if(q.o.a!==undefined&&q.o.a<1)tr.push(q); else op.push(q);}
     gl.disable(gl.BLEND);gl.depthMask(true);
     for(const q of op)this._dc(q);
+    if(this.afterOpaque)this.afterOpaque();
     gl.enable(gl.BLEND);gl.depthMask(false);
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     for(const q of tr)this._dc(q);
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+    if(this.afterAdd)this.afterAdd();
     for(const q of ad)this._dc(q);
     gl.depthMask(true);
     this.queue.length=0;this.poolI=0;this.lights.length=0;
@@ -235,9 +237,10 @@ class Node{
     if(!this.vis||(this.detail&&R.lowDetail))return;
     const gs=this.mesh?1:0;const L=m4.trs(R.mat(),this.p[0],this.p[1],this.p[2],this.r[0],this.r[1],this.r[2],gs?1:this.s[0],gs?1:this.s[1],gs?1:this.s[2]);
     const W=parent?m4.mul(R.mat(),parent,L):L;
-    if(this.mesh){const S=m4.mul(R.mat(),W,m4.trs(R.mat(),0,0,0,0,0,0,this.s[0],this.s[1],this.s[2]));R.draw(this.mesh,S,this.c,this.o);this.M.set(S);}
+    if(this.mesh){const S=m4.mul(R.mat(),W,m4.trs(R.mat(),0,0,0,0,0,0,this.s[0],this.s[1],this.s[2]));if(!this.hideMesh)R.draw(this.mesh,S,this.c,this.o);this.M.set(S);}
     else this.M.set(W);
     for(const k of this.kids)k.render(R,W);
+    if(this.post)this.post(R);
   }
 }
 XF.Node=Node;

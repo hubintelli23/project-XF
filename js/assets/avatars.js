@@ -1,7 +1,7 @@
 /* XF 신스에테르0 — assets/avatars.js : 아바타(캐릭터 외형) 에셋
  * ─────────────────────────────────────────────
  * 새 아바타 추가 방법
- *  1) XF.AVATARS 에 항목 추가 — 체형(hip·w·limb), 색(0xRRGGBB), 머리(hair), 옷(coat/robe), 무기 id
+ *  1) XF.AVATARS 에 항목 추가 — 체형(hip·w·limb · 8등신 비율 headK·legLen·torsoLen·headOff), 색(0xRRGGBB), 머리(hair), 옷(coat/robe), 무기 id
  *  2) 플레이어 바디로 쓰려면 data.js 의 XF.CHARS 에도 같은 id 로 이름·설명 추가
  *  3) 적으로 쓰려면 data.js 의 XF.ENEMIES 에 같은 id 로 능력치 추가
  * hair: 'long'(긴 머리+엘프 귀) · 'short'(짧은 머리+바이저) · 'hood'(후드) · 'crown'(왕관+긴 머리)
@@ -15,10 +15,10 @@ const XF = window.XF = window.XF || {};
 
 XF.AVATARS = {
   // ---- 플레이어 바디 ----
-  synthe:  { name:'신스 (여성 바디)', hip:.95, w:.36, limb:.95,
+  synthe:  { name:'신스 (여성 바디)', hip:1.03, w:.36, limb:.95, headK:.78, legLen:1.04, torsoLen:.82, headOff:.182,   // 8등신 · 키 약 1.94
     skin:0xf0dccf, skinArm:0xe9d4c6, body:0xdfe4ea, cloth:0x2a3a3a, legC:0x262b33, boot:0x1c1f25,
     accent:0x3dffb0, glow:[.1,.9,.55], metal:0x9aa3ad, hair:'long', hairC:0xe8eef5, coat:1, chestPlate:1, female:1, weapon:'synthe_blade' },
-  zero:    { name:'제로 (남성 바디)', hip:1.0, w:.44, limb:1.1,
+  zero:    { name:'제로 (남성 바디)', hip:1.1, w:.44, limb:1.1, headK:.84, legLen:1.11, torsoLen:.9, headOff:.195,   // 8등신 · 키 약 2.08
     skin:0xdcc2b0, skinArm:0xd4b9a6, body:0x22262d, cloth:0x14171c, legC:0x1d2026, boot:0x101215,
     accent:0x3fa9ff, glow:[.15,.55,1], metal:0x4b5563, hair:'short', hairC:0x1a1c22, coat:1, mechR:1, chestPlate:1, pauldron:1, weapon:'zero_blade' },
   // ---- 레비너스 ----

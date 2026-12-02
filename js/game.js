@@ -930,7 +930,8 @@ function titleCam(dt){ const a=G.time*.6; R.setCamera([Math.sin(a)*1.4+.8,1.7,-4
 G.boot=function(canvas){
   R=G.R=new XF.Renderer(canvas); W.build();
   if(XF.Input.touch){ R.maxDpr=1.5; R.scale=.8; XF.Input._tuned=true; }
-  G.rigs.synthe=M.synthe(); G.rigs.zero=M.zero(); resetPlayer('synthe'); P.x=0;P.z=-2;
+  G.rigs.synthe=M.synthe(); G.rigs.zero=M.zero();
+  if(XF.CharModels){ XF.CharModels.load(R); XF.CharModels.attach(G.rigs.synthe,'synthe'); XF.CharModels.attach(G.rigs.zero,'zero'); } resetPlayer('synthe'); P.x=0;P.z=-2;
   setupStage();
   requestAnimationFrame(t=>{last=t;loop(t);});
 };

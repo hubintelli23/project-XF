@@ -20,18 +20,19 @@ function humanoid(st){
   hips.add(new N('box',st.accent,glow())).at(0,.09,w*.33).sc(.07,.05,.02).d();             // 벨트 버클
   // ── 척추 · 상체
   const spine=R.spine=hips.add(new N(null)).at(0,.1,0);
-  spine.add(new N('taper',st.body,CLOTH)).at(0,.15,0).sc(w*(.78-fem*.06),.24,w*.5).rot(Math.PI,0,0);   // 허리
-  R.torso=spine.add(new N('taper',st.body,CLOTH)).at(0,.42,0).sc(w*(1.06-fem*.1),.34,w*.6);          // 가슴 (위가 넓음)
-  spine.add(new N('box',st.cloth,CLOTH)).at(0,.44,-w*.29).sc(w*.85,.3,.04).d();                     // 등판
+  const T=st.torsoLen||1, LL=st.legLen||1;   // 8등신 체형 비율 (v0.6.1)
+  spine.add(new N('taper',st.body,CLOTH)).at(0,.15*T,0).sc(w*(.78-fem*.06),.24*T,w*.5).rot(Math.PI,0,0);   // 허리
+  R.torso=spine.add(new N('taper',st.body,CLOTH)).at(0,.42*T,0).sc(w*(1.06-fem*.1),.34*T,w*.6);          // 가슴 (위가 넓음)
+  spine.add(new N('box',st.cloth,CLOTH)).at(0,.44*T,-w*.29).sc(w*.85,.3*T,.04).d();                     // 등판
   // 가슴 장식: 에테르 코어 / 갑옷판
-  if(st.chestPlate){ spine.add(new N('box',st.metal,METAL)).at(0,.45,w*.3).sc(w*.5,.18,.04);
-    spine.add(new N('hex',st.accent,glow())).at(0,.46,w*.33).rot(Math.PI/2,0,0).sc(.07,.02,.07); }
+  if(st.chestPlate){ spine.add(new N('box',st.metal,METAL)).at(0,.45*T,w*.3).sc(w*.5,.18*T,.04);
+    spine.add(new N('hex',st.accent,glow())).at(0,.46*T,w*.33).rot(Math.PI/2,0,0).sc(.07,.02,.07); }
   // 칼라 · 목
-  spine.add(new N('cyl',st.cloth,CLOTH)).at(0,.6,0).sc(w*.5,.06,w*.42);
-  const neck=R.neck=spine.add(new N(null)).at(0,.62,0);
+  spine.add(new N('cyl',st.cloth,CLOTH)).at(0,.6*T,0).sc(w*.5,.06,w*.42);
+  const neck=R.neck=spine.add(new N(null)).at(0,.62*T,0);
   neck.add(new N('cyl',st.skin,SKIN)).at(0,.05,0).sc(.1,.12,.1);
   // ── 머리 · 얼굴
-  const head=R.headN=neck.add(new N(null)).at(0,.19,0);
+  const hk=st.headK||1; const head=R.headN=neck.add(new N(null)).at(0,st.headOff||.19,0).sc(hk,hk,hk);   // 머리·머리카락·얼굴 함께 축소
   R.head=head.add(new N('sphere',st.skin,SKIN)).sc(.26,.31,.27);
   if(st.hair!=='hood'){ for(const sx of [-1,1]){
     head.add(new N('sphere',darkEye,GLOSS)).at(sx*.058,.025,.118).sc(.045,.035,.02).d();        // 눈
@@ -75,7 +76,7 @@ function humanoid(st){
   // ── 팔
   const arm=(s)=>{
     const mech=s>0&&st.mechR;
-    const sh=spine.add(new N(null)).at(s*(w*.5+.06),.54,0);
+    const sh=spine.add(new N(null)).at(s*(w*.5+.06),.54*T,0);
     sh.add(new N('sphere',mech?st.metal:st.cloth,mech?METAL:CLOTH)).at(s*.015,.01,0).sc(.14*L,.12,.14*L);        // 어깨
     if(st.pauldron||mech) sh.add(new N('taper',st.metal,METAL)).at(s*.04,.06,0).sc(.2*L,.08,.2*L).rot(0,0,s*-.35).d(); // 견갑
     sh.add(new N('capsT',mech?st.metal:st.body,mech?METAL:CLOTH)).sc(.12*L,.34,.12*L);                          // 위팔
@@ -94,13 +95,13 @@ function humanoid(st){
   // ── 다리
   const leg=(s)=>{
     const hp=hips.add(new N(null)).at(s*w*(.24+fem*.02),-.06,0);
-    hp.add(new N('capsT',st.legC,CLOTH)).sc(.16*L,.48,.16*L);                                                    // 허벅지
-    const kn=hp.add(new N(null)).at(0,-.46,0);
+    hp.add(new N('capsT',st.legC,CLOTH)).sc(.16*L,.48*LL,.16*L);                                                    // 허벅지
+    const kn=hp.add(new N(null)).at(0,-.46*LL,0);
     kn.add(new N('sphere',st.metal,METAL)).at(0,0,.06).sc(.1*L,.1,.07).d();                                      // 무릎 보호대
-    kn.add(new N('capsT',st.legC,CLOTH)).sc(.13*L,.44,.13*L);                                                    // 정강이
-    kn.add(new N('taper',st.boot,GLOSS)).at(0,-.3,0).sc(.15*L,.22,.15*L).rot(Math.PI,0,0);                         // 부츠 목
-    kn.add(new N('boot',st.boot,GLOSS)).at(0,-.43,.05).sc(.15,.09,.27);                                          // 발
-    kn.add(new N('box',st.accent,glow())).at(s*.07,-.3,0).sc(.01,.12,.04).d();                                   // 부츠 발광선
+    kn.add(new N('capsT',st.legC,CLOTH)).sc(.13*L,.44*LL,.13*L);                                                    // 정강이
+    kn.add(new N('taper',st.boot,GLOSS)).at(0,-.3*LL,0).sc(.15*L,.22,.15*L).rot(Math.PI,0,0);                         // 부츠 목
+    kn.add(new N('boot',st.boot,GLOSS)).at(0,-.43*LL+(LL-1)*.045,.05).sc(.15,.09,.27);                                          // 발
+    kn.add(new N('box',st.accent,glow())).at(s*.07,-.3*LL,0).sc(.01,.12,.04).d();                                   // 부츠 발광선
     return {hp,kn};
   };
   R.legL=leg(-1); R.legR=leg(1);
@@ -115,10 +116,10 @@ function humanoid(st){
     hips.add(new N('taperW',st.cloth,CLOTH)).at(0,-.2,0).sc(w*1.1,.4,w*.9).d();
     hips.add(new N('ringThin',st.accent,glow())).at(0,-.93,0).sc(w*.8,1,w*.7).d(); }
   // ── 망토 (적 · 넝마)
-  if(st.cape){ R.cape=spine.add(new N(null)).at(0,.58,-w*.32);
+  if(st.cape){ R.cape=spine.add(new N(null)).at(0,.58*T,-w*.32);
     for(let i=0;i<4;i++) R.cape.add(new N('strand',st.cloth,CLOTH)).at((i-1.5)*w*.24,0,0).sc(w*.34,1.0+(i%2)*.18,.04).rot(.12,0,(i-1.5)*.05); }
   // ── 어깨 가시 (처형자)
-  if(st.spikes) for(const sx of [-1,1]) for(let i=0;i<3;i++) spine.add(new N('cone',st.metal,METAL)).at(sx*(w*.55+.05),.68,-.05+i*.08).sc(.05,.2-i*.03,.05).rot(-.2,0,sx*-.5).d();
+  if(st.spikes) for(const sx of [-1,1]) for(let i=0;i<3;i++) spine.add(new N('cone',st.metal,METAL)).at(sx*(w*.55+.05),.68*T,-.05+i*.08).sc(.05,.2-i*.03,.05).rot(-.2,0,sx*-.5).d();
   // ── 무기 (assets/weapons.js)
   XF.buildWeapon(R,st.weapon);
   R.st=st; R.cur={}; return R;
