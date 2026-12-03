@@ -308,3 +308,7 @@ body.touch #sync-val{margin-left:-60px;margin-right:-60px}
 .lo-master{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.lo-master h3{font-size:14px;margin:0 0 6px}.lo-master h3 small{color:var(--dim);font-weight:400;margin-left:6px}.lo-master .chk small{color:var(--dim)}
 #m-type,#m-skill{display:flex;flex-wrap:wrap;gap:6px}#m-type .lo-opt,#m-skill .lo-opt{flex:1 1 150px}
 #lo-master .lo-opt.on{border-color:#cbb8ff;background:rgba(203,184,255,.14);box-shadow:0 0 0 1px #cbb8ff inset}
+#practice{position:absolute;right:22px;top:300px;min-width:170px;padding:10px 12px;background:rgba(10,14,22,.72);border:1px solid rgba(255,211,107,.35);font-size:12px;color:#cfd8e3;pointer-events:none}
+#practice h4{margin:0 0 6px;font-size:12px;letter-spacing:.2em;color:#ffd36b}#practice div{display:flex;justify-content:space-between;gap:12px;margin:2px 0}#practice b{font-family:var(--mono);color:#fff}
+#lo-prac .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#m-dummy{display:flex;flex-wrap:wrap;gap:6px}#m-dummy .lo-opt{flex:1 1 120px}
+#lo-cheat .lo-opt.on,#lo-prac .lo-opt.on{border-color:#ffd36b;background:rgba(255,211,107,.12)}

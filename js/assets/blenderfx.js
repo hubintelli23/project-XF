@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 const XF = window.XF = window.XF || {};
-const URL_FX = 'fx/xf_fx.json?v=0.6.6';
+const URL_FX = 'fx/xf_fx.json?v=0.6.8';
 
 /* 행동 → 이펙트. harm 은 하모닉 싱크로 중(캐릭터 공통)일 때 우선.
  * delay: 행동 시작 후 몇 초 뒤, follow: 캐릭터를 따라감, speed: 재생 속도 */
@@ -15,13 +15,14 @@ const ATK = (p)=>({
   plungeLand:{id:p+'_plunge'} });
 const MAP = {
   synthe: Object.assign(ATK('synthe'), { skill1:{id:'synthe_skill1'}, skill2:{id:'synthe_skill2'}, ult:{id:'synthe_ult'} }),
-  zero:   Object.assign(ATK('zero'),   { skill1:{id:'zero_skill1'},   skill2:{id:'zero_skill2'},   ult:{id:'zero_ult'} }),
+  zero:   Object.assign(ATK('zero'),   { skill1:{id:'zero_skill1'},   skill2:{id:'zero_skill2', flip:{dur:.62,dir:1,hop:.8}},   ult:{id:'zero_ult'} }),
   harm:   Object.assign(ATK('harm'),   { harmo:{id:'harm_skill'}, origin:{id:'harm_ult'} })
 };
 
 let R=null, gl=null, data=null, ready=false, failed=false, GL2=false, EXT={};
 const progs={}, meshes={}, texs={}, live=[], pending=[];
-XF.BFX = { status:'off', map:MAP, live, samples:4 };
+XF.BFX = { status:'off', map:MAP, live, samples:4, glow:.8 };
+try{ const g=localStorage.getItem('xf_fx_glow'); if(g!==null) XF.BFX.glow=+g; }catch(e){}
 try{ const q=localStorage.getItem('xf_fx_samples'); if(q) XF.BFX.samples=Math.max(1,Math.min(4,+q)); else if(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) XF.BFX.samples=2; }catch(e){}
 
 /* ---------- 셰이더 ---------- */
@@ -178,7 +179,7 @@ let cur=null;
 function useMat(name, frame, fade){
   const P=progs[name]; if(!P||!finish(P)) return null;
   if(cur!==P){ gl.useProgram(P.prog); cur=P; gl.uniformMatrix4fv(P.u.uVP,false,R.vp); gl.uniform3fv(P.u.uCam,R.camPos);
-    gl.uniform1i(P.u.uSS,XF.BFX.samples); gl.uniform1f(P.u.uIntensity,1.15); gl.uniform1f(P.u.uSoft,1);
+    gl.uniform1i(P.u.uSS,glowPass?1:XF.BFX.samples); gl.uniform1f(P.u.uIntensity,glowPass?1.15*XF.BFX.glow:1.15); gl.uniform1f(P.u.uSoft,1);
     gl.uniform3fv(P.u.uGenLoc,P.m.genLoc); gl.uniform3fv(P.u.uGenSize,P.m.genSize.map(v=>v||1));
     P.tl.forEach((l,i)=>{ gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D,texture(P.m.tex[i])); gl.uniform1i(l,i); }); }
   gl.uniform1f(P.u.uFade,Math.max(0,fade));
@@ -187,9 +188,12 @@ function useMat(name, frame, fade){
     else gl.uniform1f(pp.loc, p.curves['0']?evalCurve(p.curves['0'].keys,frame):(+p.def||0)); }
   return P;
 }
-function draw(){
+let glowPass=false;
+function draw(glow){
   if(!ready||!live.length) return;
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  glowPass=!!glow;
+  gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+  if(glow){ gl.blendFunc(gl.ONE,gl.ONE); gl.disable(gl.DEPTH_TEST); } else { gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); }
   cur=null;
   for(const it of live){
     if(it.t<0) continue;
@@ -234,15 +238,18 @@ function draw(){
 /* ---------- 게임 연결 ---------- */
 function pick(set,P,type){
   if(!set) return null; let key=type;
-  if(P.load&&set.skill1){ if(type===P.load.q) key='skill1'; else if(type===P.load.e) key='skill2'; else if(type===P.load.r) key='ult'; }
+  // 액티브 1 = 엘프(아르카나) 진영 스킬, 액티브 2 = 사이보그(오버로드) 진영 스킬, 궁극기 = R
+  const sk=XF.SKILLS&&XF.SKILLS[type];
+  if(set.skill1&&P.load&&(type===P.load.q||type===P.load.e)&&sk) key=sk.side==='elf'?'skill1':'skill2';
+  else if(set.skill1&&P.load&&type===P.load.r) key='ult';
   const m=set[key]; return m&&data.effects[m.id]?m:null;
 }
 function onAct(P,type){
   if(!ready) return false;
   const m=((P.harmT>0||P.burst==='harm')&&pick(MAP.harm,P,type))||pick(MAP[P.char],P,type); if(!m) return false;
   // 스킬(Q · E · 궁극기 · 하모닉 스킬)은 공중제비를 돌며 사용
-  if(XF.Game&&XF.Game.flip){ const k=Object.keys(MAP.harm).concat(Object.keys(MAP[P.char]||{})).find(kk=>(MAP.harm[kk]===m||(MAP[P.char]||{})[kk]===m));
-    if(k==='skill1') XF.Game.flip(.62,1,.8); else if(k==='skill2') XF.Game.flip(.62,-1,.8); else if(k==='ult'||k==='origin') XF.Game.flip(.8,1,1.1); else if(k==='harmo') XF.Game.flip(.55,1,.6); }
+  // 공중제비(덤블링)는 제로의 액티브 2 에서만
+  if(XF.Game&&XF.Game.flip&&m.flip) XF.Game.flip(m.flip.dur,m.flip.dir,m.flip.hop);
   play(m.id,{x:P.x,y:P.y,z:P.z,yaw:P.yaw,delay:m.delay||0,speed:m.speed||1,follow:m.follow?P:null});
   return true;
 }
@@ -261,6 +268,7 @@ function load(renderer){
     wait();
   }).catch(e=>{ failed=true; XF.BFX.status='none'; console.info('XF: 블렌더 이펙트 없음 ('+e.message+')'); });
   const prev=R.afterFx; R.afterFx=()=>{ if(prev)prev(); draw(); };
+  if(R.post) R.post.onGlow=()=>{ if(XF.BFX.glow>0) draw(true); };
 }
 Object.assign(XF.BFX,{load,play,update,onAct,evalCurve,get ready(){return ready;}});
 })();

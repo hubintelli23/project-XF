@@ -31,3 +31,8 @@
 - 발광(블룸): js/post.js — 장면을 텍스처에 그린 뒤 밝은 부분만 뽑아 3단계로 흐려서 더함. 설정에서 세기 조절.
 - 마스터 모드(` 또는 F2) 아래쪽 '버스트 모드': 무한 유지 / C 버스트 종류 / V 버스트 스킬.
 - 스킬 공중제비: game.js flipPose · G.flip(시간, 방향, 높이), 어떤 스킬이 도는지는 blenderfx.js onAct.
+
+## v0.6.7
+- 연습장: world.js 의 RP 방(캡슐실 북쪽). 허수아비는 game.js practice() / G.resetDummies, 측정값은 G.practice.
+- 마스터 모드 전투 보조: G.master.noCd · fullUlt · invuln (localStorage 에 저장).
+- 발광: post.js(화면 밝은 부분) + blenderfx.js draw(true)(이펙트 전용 발광 버퍼). 세기는 설정의 '이펙트 발광' · '발광(블룸) 세기'.

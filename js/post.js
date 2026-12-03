@@ -83,7 +83,12 @@ class Post{
     let src=this.scene;
     this.lv.forEach((lv,i)=>{
       const [a,b]=lv;
-      if(i===0) this.pass(this.pB,a,u=>{ tx(u.uS,src.t,0); gl.uniform2f(u.uPx,1/src.w,1/src.h); gl.uniform1f(u.uTh,this.threshold); });
+      if(i===0){ this.pass(this.pB,a,u=>{ tx(u.uS,src.t,0); gl.uniform2f(u.uPx,1/src.w,1/src.h); gl.uniform1f(u.uTh,this.threshold); });
+        // 선택 발광: 이펙트(블렌더 이펙트)는 밝기와 상관없이 발광 버퍼에 한 번 더 그림
+        if(this.onGlow){ gl.bindFramebuffer(gl.FRAMEBUFFER,a.f); gl.viewport(0,0,a.w,a.h); this.onGlow();
+          if(R.gl2) gl.bindVertexArray(null);
+          gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(false);
+          gl.bindBuffer(gl.ARRAY_BUFFER,this.q); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); for(let k=1;k<8;k++) gl.disableVertexAttribArray(k); } }
       else this.pass(this.pL,a,u=>{ tx(u.uS,src.t,0); gl.uniform2f(u.uD,0,0); });     // 축소 복사
       this.pass(this.pL,b,u=>{ tx(u.uS,a.t,0); gl.uniform2f(u.uD,1/a.w,0); });
       this.pass(this.pL,a,u=>{ tx(u.uS,b.t,0); gl.uniform2f(u.uD,0,1/a.h); });

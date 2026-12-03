@@ -38,6 +38,7 @@ U.init=function(){
   const bindR=(id,fn)=>{ const el=$(id),out=el.nextElementSibling; const f=()=>{ out.textContent=(+el.value).toFixed(2).replace(/\.?0+$/,''); fn(+el.value); }; el.oninput=f; f(); };
   bindR('#o-sens',v=>G.settings.sens=v); bindR('#o-vol',v=>A.setVol(v)); bindR('#o-res',v=>{ G.settings.resMax=v; if(G.R)G.R.scale=Math.min(G.R.scale,v); if(G.R&&!G.settings.autoRes)G.R.scale=v; });
   { const q=$('#o-fxq'); if(XF.BFX) q.value=XF.BFX.samples; bindR('#o-fxq',v=>{ if(XF.BFX){ XF.BFX.samples=v; try{localStorage.setItem('xf_fx_samples',v);}catch(e){} } }); }
+  { const g=$('#o-fxglow'); if(XF.BFX) g.value=XF.BFX.glow; bindR('#o-fxglow',v=>{ if(XF.BFX){ XF.BFX.glow=v; try{localStorage.setItem('xf_fx_glow',v);}catch(e){} } }); }
   { const b=$('#o-bloom'); b.value=G.settings.bloom; bindR('#o-bloom',v=>{ G.settings.bloom=v; if(G.R&&G.R.post)G.R.post.strength=v; try{localStorage.setItem('xf_bloom',v);}catch(e){} }); }
   bindR('#o-tsens',v=>XF.Input.touchSens=v); $('#o-auto').onchange=e=>G.settings.autoRes=e.target.checked;
   $('#o-inv').onchange=e=>G.settings.invertY=e.target.checked; $('#o-num').onchange=e=>G.settings.nums=e.target.checked; $('#o-shake').onchange=e=>G.settings.shake=e.target.checked;
@@ -117,7 +118,8 @@ function renderLoadout(){
 }
 /* 마스터 모드 — 버스트 설정: 무한 유지 · 버스트 종류(C) · 버스트 중 발동 스킬(V) */
 function renderMasterBurst(){
-  const box=$('#lo-master'); if(!box) return; box.style.display=loMode==='master'?'':'none'; if(loMode!=='master') return;
+  const box=$('#lo-master'); if(!box) return; ['#lo-master','#lo-cheat','#lo-prac'].forEach(q=>$(q).style.display=loMode==='master'?'':'none'); if(loMode!=='master') return;
+  renderMasterExtra();
   const M=G.master, SK=XF.SKILLS;
   const TYPES=[['auto','자동','현재 싱크로 상태를 따름'],['astral','아르카나 버스트','엘프 · 마력 쪽'],['neo','오버로드 버스트','사이보그 · 기계 쪽'],['harm','하모닉 버스트','50 : 50 · 진명']];
   const SKILLS=[['auto','자동','버스트 종류에 맞는 기본 스킬 (궤도 · 쇄도포 · 하모닉 슬래시)']].concat(['orbit','rush','harmo','lance','gale','barrier','pile','nova','annih','origin'].filter(k=>SK[k]).map(k=>[k,SK[k].name,(SK[k].side==='elf'?'ELF':SK[k].side==='cyber'?'CYBER':'HARMONIC')+(['nova','annih','origin'].includes(k)?' · 궁극기':'')]));
@@ -127,6 +129,24 @@ function renderMasterBurst(){
   const inf=$('#m-inf'); inf.checked=!!M.infBurst; inf.onchange=()=>{ M.infBurst=inf.checked; G.saveMaster(); A.play('ui'); };
   $$('#lo-master [data-m]').forEach(b=>b.onclick=()=>{ M[b.dataset.m]=b.dataset.v; G.saveMaster(); A.play('ui'); renderMasterBurst(); });
 }
+/* 마스터 모드 — 전투 보조 · 연습장 (v0.6.7) */
+function renderMasterExtra(){
+  const M=G.master, PR=G.practice;
+  [['#m-nocd','noCd'],['#m-ult','fullUlt'],['#m-inv','invuln']].forEach(([q,k])=>{ const el=$(q); el.checked=!!M[k]; el.onchange=()=>{ M[k]=el.checked; G.saveMaster(); A.play('ui'); }; });
+  const DUM=[['husk','잔해병','기본 · 가벼움'],['chainer','사슬술사','원거리형'],['elite','처형자','강적 · 경직 게이지'],['mix','섞기','잔해병 · 사슬술사 · 처형자'],['boss','베스페라','보스 1체']];
+  $('#m-dummy').innerHTML=DUM.map(([v,n,s])=>`<button class="lo-opt ${PR.dummy===v?'on':''}" data-d="${v}"><b>${n}</b><small>${s}</small></button>`).join('');
+  $$('#m-dummy [data-d]').forEach(b=>b.onclick=()=>{ PR.dummy=b.dataset.d; A.play('ui'); if(G.enemies.some(e=>e.dummy)) G.resetDummies(); renderMasterExtra(); });
+  const c=$('#m-counter'); c.checked=PR.counter; c.onchange=()=>{ PR.counter=c.checked; A.play('ui'); };
+  $('#m-go').onclick=()=>{ closeMaster(true); G.goPractice(false); G.msg('연습장','#ffd36b',true); };
+  $('#m-back').onclick=()=>{ closeMaster(true); G.goPractice(true); };
+  $('#m-reset').onclick=()=>{ G.resetPractice(); G.resetDummies(); A.play('ui'); G.msg('연습장 — 기록 초기화','#ffd36b'); };
+}
+U.practice=function(pr){
+  const el=$('#practice'); if(!el) return;
+  if(!pr){ if(!el.classList.contains('hidden')) el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  $('#pr-dps').textContent=Math.round(pr.dps||0); $('#pr-total').textContent=Math.round(pr.total); $('#pr-hits').textContent=pr.hits; $('#pr-max').textContent=Math.round(pr.maxHit);
+};
 function buildStation(){
   const P=G.player; $('#st-ore').textContent=P.ore;
   $('#helpers').innerHTML=Object.entries(XF.HELPERS).map(([k,h])=>`<div class="helper" style="border-color:${h.color}55"><h3 style="color:${h.color}">${h.name}<small>${h.title}</small></h3><q>${h.quote}</q>

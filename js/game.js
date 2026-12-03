@@ -10,7 +10,8 @@ let R = null;
 G.mode='title'; G.time=0; G.hitstop=0; G.slow=0;
 G.enemies=[]; G.proj=[]; G.fx=[]; G.tele=[]; G.nums=[]; G.picks=[]; G.pillars=[]; G.ghosts=[];
 G.cam={yaw:Math.PI,pitch:.3,dist:5.4,tx:0,ty:1.5,tz:0,shake:0,cine:0,pos:[0,3,6]};
-G.master={infBurst:false,burstType:'auto',burstSkill:'auto'};
+G.master={infBurst:false,burstType:'auto',burstSkill:'auto',noCd:false,fullUlt:false,invuln:false};
+G.practice={dummy:'husk',counter:false,log:[],total:0,hits:0,maxHit:0,since:0};
 try{ Object.assign(G.master,JSON.parse(localStorage.getItem('xf_master')||'{}')); }catch(e){}
 G.saveMaster=function(){ try{ localStorage.setItem('xf_master',JSON.stringify(G.master)); }catch(e){} };
 G.settings={sens:1,invertY:false,nums:true,shake:true,quality:1,autoRes:true,resMax:1,bloom:1};
@@ -113,6 +114,7 @@ function damageEnemy0(e,base,o,nx,nz){
   const crit=Math.random()<.12; if(crit) d*=1.6;
   d=Math.max(1,Math.round(d*rand(.92,1.08)));
   e.hp-=d; e.flash=.1;
+  if(e.dummy){ const pr=G.practice; pr.log.push([G.time,d]); pr.total+=d; pr.hits++; pr.maxHit=Math.max(pr.maxHit,d); if(!pr.since) pr.since=G.time; }
   if(G.settings.nums) G.nums.push({x:e.x+rand(-.3,.3),y:e.y+e.def.h+.2,z:e.z,t:0,txt:d,crit,c:tru?'#f4e9ff':o.kind==='elf'?'#7dffcf':o.kind==='cyber'?'#86c8ff':'#ffffff'});
   P.ult=Math.min(100,P.ult+(o.ult===undefined?1.4:o.ult));
   if(P.harmT>0) P.body=Math.min(100,P.body+SY.BODY_PER_HIT);
@@ -139,7 +141,7 @@ function damageEnemy0(e,base,o,nx,nz){
   if(G.settings.shake) G.cam.shake=Math.max(G.cam.shake,o.shake||.12);
   A.play('hit',rand(.8,1.25));
   spark(e.x,e.y+e.def.h*.55,e.z,o.kind==='elf'?C_ELF:o.kind==='cyber'?C_CY:tru?C_HARM:[1,.9,.8],4);
-  if(e.hp<=0) killEnemy(e);
+  if(e.hp<=0){ if(e.dummy){ e.hp=e.def.hp; G.nums.push({x:e.x,y:e.y+e.def.h+.8,z:e.z,t:0,txt:'RESET',c:'#ffd36b'}); } else killEnemy(e); }
 }
 function inY(e,o){ const py=o.py!==undefined?o.py:P.y; return e.y<py+(o.yUp||2.4)&&e.y+e.def.h>py-(o.yDown||.6); }
 function hitArc(cx,cz,yaw,r,half,dmg,o){
@@ -177,6 +179,7 @@ function faceTarget(maxD){
 function hurtPlayer(dmg,sx,sz,o){
   o=o||{};
   if(P.dead||G.mode!=='play')return false;
+  if(G.master.invuln) return false;            // 마스터 모드: 무적
   if(P.iframe>0){
     if(P.act&&P.act.type==='dodge'&&!P.perfect){ P.perfect=true; G.slow=.9; G.msg('완벽 회피','#ffffff');
       P.sync=P.harmT>0?50:lerp(P.sync,50,.35); P.ult=Math.min(100,P.ult+8); ring(P.x,.3,P.z,[1,1,1],4,.5); A.play('harm'); }
@@ -525,7 +528,8 @@ function updateEnemies(dt){
     if(e.broken>0){ e.broken-=dt; if(e.broken<=0){e.st='chase';e.t=0;} }
     else if(e.stunT>0){ e.stunT-=dt; }
     else if(e.hitT>0){ e.hitT-=dt; }
-    else if(!e.air && !P.dead) ai[e.type](e,dt,dist,toP);
+    else if(!e.air && !P.dead && !(e.dummy&&!G.practice.counter)) ai[e.type](e,dt,dist,toP);
+    else if(e.dummy&&!G.practice.counter&&!e.air){ e.yaw=toP; e.vx+=(e.homeX-e.x)*dt*6; e.vz+=(e.homeZ-e.z)*dt*6; e.st='chase'; }
     // 이동/마찰
     e.x+=e.vx*dt; e.z+=e.vz*dt; const fr=Math.pow(.004,dt); e.vx*=fr; e.vz*=fr;
     // 분리
@@ -654,6 +658,24 @@ const WAVES={
      [['elite',-6,-114],['husk',-10,-104],['husk',8,-108],['chainer',0,-124]],
      [['elite',6,-118],['chainer',-15,-100],['chainer',15,-100],['chainer',0,-125],['husk',0,-110]]]
 };
+/* ---- 연습장: 죽지 않는 허수아비 · 피해 측정 (v0.6.7) ---- */
+const DUMMY_POS=[[-7,36],[0,38],[7,36]];
+function practice(room){
+  const inRoom=!!(room&&room.id==='RP'); const pr=G.practice;
+  const has=G.enemies.some(e=>e.dummy&&!e.dead);
+  if(inRoom&&!has) G.resetDummies();
+  if(!inRoom&&has&&P.z<15) G.enemies=G.enemies.filter(e=>!e.dummy);
+  while(pr.log.length&&G.time-pr.log[0][0]>5) pr.log.shift();
+  pr.dps=pr.log.reduce((a,b)=>a+b[1],0)/Math.max(1,Math.min(5,G.time-(pr.since||G.time)));
+  if(G.ui&&G.ui.practice) G.ui.practice(inRoom?pr:null);
+}
+G.resetDummies=function(){
+  G.enemies=G.enemies.filter(e=>!e.dummy); const t=G.practice.dummy;
+  const list=t==='mix'?['husk','chainer','elite']:t==='boss'?['boss']:[t,t,t];
+  list.forEach((ty,i)=>{ const [x,z]=list.length===1?[0,38]:DUMMY_POS[i]; const e=spawnEnemy(ty,x,z,{dummy:true,homeX:x,homeZ:z}); e.spawnT=.4; });
+};
+G.resetPractice=function(){ Object.assign(G.practice,{log:[],total:0,hits:0,maxHit:0,since:0,dps:0}); };
+G.goPractice=function(back){ if(back){ P.x=0; P.z=-2; } else { P.x=0; P.z=27; P.yaw=0; G.cam.yaw=0; } P.vx=P.vz=0; G.resetPractice(); };
 function setupStage(){
   G.enemies.length=0;G.proj.length=0;G.fx.length=0;G.tele.length=0;G.picks.length=0;G.pillars.length=0;G.nums.length=0;
   G.flags={visitedR2:false,waveA:-1,waveB:-1,bossStarted:false,cleared:false,gateHint:false};
@@ -662,6 +684,9 @@ function setupStage(){
 }
 function progress(dt){
   const room=W.roomAt(P.x,P.z); P.room=room;
+  if(G.master.noCd) for(const k in P.cd) P.cd[k]=0;      // 마스터 모드: 쿨타임 없음
+  if(G.master.fullUlt) P.ult=100;
+  practice(room);
   const alive=G.enemies.filter(e=>!e.dead&&!e.summoned&&e.type!=='boss').length;
   const nextWave=(key,list)=>{ const k='wave'+key; if(G.flags[k]<list.length-1&&alive===0){ G.flags[k]++; for(const [t,x,z] of list[G.flags[k]]) spawnEnemy(t,x,z);
       G.msg(G.flags[k]===0?'레비너스 출현':'증원 — 레비너스 '+(list[G.flags[k]].some(s=>s[0]==='elite')?'처형자':'무리'),'#b39dff'); A.play('warn'); } };

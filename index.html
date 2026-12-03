@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0e13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>XF 신스에테르0 — 테스트 빌드 v0.6.1</title>
-<link rel="stylesheet" href="css/style.css?v=0.6.6">
+<link rel="stylesheet" href="css/style.css?v=0.6.8">
 </head>
 <body>
 <!-- XF 『신스에테르0』 테스트 빌드 v0.6.1 · index.html은 화면 구조만, 핵심 코드는 js/ 폴더 -->
@@ -32,6 +32,7 @@
     <div id="inv"><span id="ore">◈ 0</span><span id="shards"></span></div>
   </div>
   <div id="combo"><b>0</b><span>HITS</span></div>
+  <div id="practice" class="hidden"><h4>연습장</h4><div><span>DPS (5초)</span><b id="pr-dps">0</b></div><div><span>총 피해</span><b id="pr-total">0</b></div><div><span>타수</span><b id="pr-hits">0</b></div><div><span>최대 한 방</span><b id="pr-max">0</b></div></div>
   <div id="sync-wrap">
     <div id="state-name"><b></b><span></span></div>
     <div id="sync">
@@ -115,6 +116,18 @@
       <div class="lo-row"><div class="lo-k">C</div><div class="lo-opts" id="m-type"></div></div>
       <div class="lo-row"><div class="lo-k">V</div><div class="lo-opts" id="m-skill"></div></div>
     </div>
+    <div id="lo-cheat" class="lo-master">
+      <h3>전투 보조 <small>마스터 모드 전용</small></h3>
+      <label class="chk"><input type="checkbox" id="m-nocd"> 쿨타임 없음 <small>— 스킬 · 회피 · 대시 · 캐릭터 교체 · 버스트 스킬</small></label>
+      <label class="chk"><input type="checkbox" id="m-ult"> 궁극기 게이지 항상 가득</label>
+      <label class="chk"><input type="checkbox" id="m-inv"> 무적 <small>— 피해 · 상태 이상을 받지 않음</small></label>
+    </div>
+    <div id="lo-prac" class="lo-master">
+      <h3>연습장 <small>캡슐실 북쪽 통로 · 죽지 않는 허수아비 · 피해 측정</small></h3>
+      <div class="lo-row"><div class="lo-k">적</div><div class="lo-opts" id="m-dummy"></div></div>
+      <label class="chk"><input type="checkbox" id="m-counter"> 허수아비 반격 <small>— 켜면 실제 적처럼 공격 (체력은 무한)</small></label>
+      <div class="row"><button id="m-go">연습장으로 이동</button><button id="m-back">캡슐실로 돌아가기</button><button id="m-reset">기록 초기화 · 허수아비 다시 배치</button></div>
+    </div>
     <p class="dim" id="lo-note"></p>
     <div class="row"><button id="btn-lo-ok" class="primary">각성 시작</button><button id="btn-lo-back">← 돌아가기</button></div>
   </div>
@@ -127,6 +140,7 @@
       <label>마우스 감도 <input type="range" id="o-sens" min="0.3" max="2.5" step="0.1" value="1"><output></output></label>
       <label>전체 볼륨 <input type="range" id="o-vol" min="0" max="1" step="0.05" value="0.7"><output></output></label>
       <label>렌더 해상도 <input type="range" id="o-res" min="0.5" max="1" step="0.05" value="1"><output></output></label>
+      <label>이펙트 발광 <input type="range" id="o-fxglow" min="0" max="2" step="0.1" value="0.8"><output></output></label>
       <label>발광(블룸) 세기 <input type="range" id="o-bloom" min="0" max="2" step="0.1" value="1"><output></output></label>
       <label>이펙트 품질 (픽셀당 샘플) <input type="range" id="o-fxq" min="1" max="4" step="1" value="4"><output></output></label>
       <label class="chk"><input type="checkbox" id="o-inv"> 상하 시점 반전</label>
@@ -159,22 +173,22 @@
 <div id="rotate"><div class="rot-ic">⟳</div><b>휴대폰을 가로로 돌려주세요</b><p>신스에테르0은 가로 화면에서 플레이합니다.</p></div>
 <div id="err" class="hidden"></div>
 
-<script src="js/data.js?v=0.6.6"></script>
-<script src="js/engine.js?v=0.6.6"></script>
-<script src="js/post.js?v=0.6.6"></script>
-<script src="js/audio.js?v=0.6.6"></script>
-<script src="js/actors.js?v=0.6.6"></script>
+<script src="js/data.js?v=0.6.8"></script>
+<script src="js/engine.js?v=0.6.8"></script>
+<script src="js/post.js?v=0.6.8"></script>
+<script src="js/audio.js?v=0.6.8"></script>
+<script src="js/actors.js?v=0.6.8"></script>
 <!-- 에셋: 아바타 · 무기 · 이펙트 · 배경 (나중에 추가·교체는 js/assets/ 에서) -->
-<script src="js/assets/weapons.js?v=0.6.6"></script>
-<script src="js/assets/avatars.js?v=0.6.6"></script>
-<script src="js/assets/charmodels.js?v=0.6.6"></script>
-<script src="js/assets/blenderfx.js?v=0.6.6"></script>
-<script src="js/assets/effects.js?v=0.6.6"></script>
-<script src="js/assets/background.js?v=0.6.6"></script>
-<script src="js/world.js?v=0.6.6"></script>
-<script src="js/input.js?v=0.6.6"></script>
-<script src="js/game.js?v=0.6.6"></script>
-<script src="js/ui.js?v=0.6.6"></script>
-<script src="js/main.js?v=0.6.6"></script>
+<script src="js/assets/weapons.js?v=0.6.8"></script>
+<script src="js/assets/avatars.js?v=0.6.8"></script>
+<script src="js/assets/charmodels.js?v=0.6.8"></script>
+<script src="js/assets/blenderfx.js?v=0.6.8"></script>
+<script src="js/assets/effects.js?v=0.6.8"></script>
+<script src="js/assets/background.js?v=0.6.8"></script>
+<script src="js/world.js?v=0.6.8"></script>
+<script src="js/input.js?v=0.6.8"></script>
+<script src="js/game.js?v=0.6.8"></script>
+<script src="js/ui.js?v=0.6.8"></script>
+<script src="js/main.js?v=0.6.8"></script>
 </body>
 </html>
