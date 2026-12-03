@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0e13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>XF 신스에테르0 — 테스트 빌드 v0.6.1</title>
-<link rel="stylesheet" href="css/style.css?v=0.6.5">
+<link rel="stylesheet" href="css/style.css?v=0.6.6">
 </head>
 <body>
 <!-- XF 『신스에테르0』 테스트 빌드 v0.6.1 · index.html은 화면 구조만, 핵심 코드는 js/ 폴더 -->
@@ -109,6 +109,12 @@
     <div class="lo-row"><div class="lo-k">Q</div><div class="lo-opts" id="lo-q"></div></div>
     <div class="lo-row"><div class="lo-k">E</div><div class="lo-opts" id="lo-e"></div></div>
     <div class="lo-row"><div class="lo-k">R</div><div class="lo-opts" id="lo-r"></div></div>
+    <div id="lo-master" class="lo-master">
+      <h3>버스트 모드 <small>마스터 모드 전용</small></h3>
+      <label class="chk"><input type="checkbox" id="m-inf"> 버스트 무한 유지 <small>— 에너지 소모 · 과열 · 상태 변화로 꺼지지 않음 (C 로 직접 끌 때만 꺼짐)</small></label>
+      <div class="lo-row"><div class="lo-k">C</div><div class="lo-opts" id="m-type"></div></div>
+      <div class="lo-row"><div class="lo-k">V</div><div class="lo-opts" id="m-skill"></div></div>
+    </div>
     <p class="dim" id="lo-note"></p>
     <div class="row"><button id="btn-lo-ok" class="primary">각성 시작</button><button id="btn-lo-back">← 돌아가기</button></div>
   </div>
@@ -121,6 +127,7 @@
       <label>마우스 감도 <input type="range" id="o-sens" min="0.3" max="2.5" step="0.1" value="1"><output></output></label>
       <label>전체 볼륨 <input type="range" id="o-vol" min="0" max="1" step="0.05" value="0.7"><output></output></label>
       <label>렌더 해상도 <input type="range" id="o-res" min="0.5" max="1" step="0.05" value="1"><output></output></label>
+      <label>발광(블룸) 세기 <input type="range" id="o-bloom" min="0" max="2" step="0.1" value="1"><output></output></label>
       <label>이펙트 품질 (픽셀당 샘플) <input type="range" id="o-fxq" min="1" max="4" step="1" value="4"><output></output></label>
       <label class="chk"><input type="checkbox" id="o-inv"> 상하 시점 반전</label>
       <label class="chk"><input type="checkbox" id="o-num" checked> 피해 숫자 표시</label>
@@ -152,21 +159,22 @@
 <div id="rotate"><div class="rot-ic">⟳</div><b>휴대폰을 가로로 돌려주세요</b><p>신스에테르0은 가로 화면에서 플레이합니다.</p></div>
 <div id="err" class="hidden"></div>
 
-<script src="js/data.js?v=0.6.5"></script>
-<script src="js/engine.js?v=0.6.5"></script>
-<script src="js/audio.js?v=0.6.5"></script>
-<script src="js/actors.js?v=0.6.5"></script>
+<script src="js/data.js?v=0.6.6"></script>
+<script src="js/engine.js?v=0.6.6"></script>
+<script src="js/post.js?v=0.6.6"></script>
+<script src="js/audio.js?v=0.6.6"></script>
+<script src="js/actors.js?v=0.6.6"></script>
 <!-- 에셋: 아바타 · 무기 · 이펙트 · 배경 (나중에 추가·교체는 js/assets/ 에서) -->
-<script src="js/assets/weapons.js?v=0.6.5"></script>
-<script src="js/assets/avatars.js?v=0.6.5"></script>
-<script src="js/assets/charmodels.js?v=0.6.5"></script>
-<script src="js/assets/blenderfx.js?v=0.6.5"></script>
-<script src="js/assets/effects.js?v=0.6.5"></script>
-<script src="js/assets/background.js?v=0.6.5"></script>
-<script src="js/world.js?v=0.6.5"></script>
-<script src="js/input.js?v=0.6.5"></script>
-<script src="js/game.js?v=0.6.5"></script>
-<script src="js/ui.js?v=0.6.5"></script>
-<script src="js/main.js?v=0.6.5"></script>
+<script src="js/assets/weapons.js?v=0.6.6"></script>
+<script src="js/assets/avatars.js?v=0.6.6"></script>
+<script src="js/assets/charmodels.js?v=0.6.6"></script>
+<script src="js/assets/blenderfx.js?v=0.6.6"></script>
+<script src="js/assets/effects.js?v=0.6.6"></script>
+<script src="js/assets/background.js?v=0.6.6"></script>
+<script src="js/world.js?v=0.6.6"></script>
+<script src="js/input.js?v=0.6.6"></script>
+<script src="js/game.js?v=0.6.6"></script>
+<script src="js/ui.js?v=0.6.6"></script>
+<script src="js/main.js?v=0.6.6"></script>
 </body>
 </html>

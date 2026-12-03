@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 const XF = window.XF = window.XF || {};
-const URL_FX = 'fx/xf_fx.json?v=0.6.5';
+const URL_FX = 'fx/xf_fx.json?v=0.6.6';
 
 /* 행동 → 이펙트. harm 은 하모닉 싱크로 중(캐릭터 공통)일 때 우선.
  * delay: 행동 시작 후 몇 초 뒤, follow: 캐릭터를 따라감, speed: 재생 속도 */
@@ -239,7 +239,10 @@ function pick(set,P,type){
 }
 function onAct(P,type){
   if(!ready) return false;
-  const m=(P.harmT>0&&pick(MAP.harm,P,type))||pick(MAP[P.char],P,type); if(!m) return false;
+  const m=((P.harmT>0||P.burst==='harm')&&pick(MAP.harm,P,type))||pick(MAP[P.char],P,type); if(!m) return false;
+  // 스킬(Q · E · 궁극기 · 하모닉 스킬)은 공중제비를 돌며 사용
+  if(XF.Game&&XF.Game.flip){ const k=Object.keys(MAP.harm).concat(Object.keys(MAP[P.char]||{})).find(kk=>(MAP.harm[kk]===m||(MAP[P.char]||{})[kk]===m));
+    if(k==='skill1') XF.Game.flip(.62,1,.8); else if(k==='skill2') XF.Game.flip(.62,-1,.8); else if(k==='ult'||k==='origin') XF.Game.flip(.8,1,1.1); else if(k==='harmo') XF.Game.flip(.55,1,.6); }
   play(m.id,{x:P.x,y:P.y,z:P.z,yaw:P.yaw,delay:m.delay||0,speed:m.speed||1,follow:m.follow?P:null});
   return true;
 }

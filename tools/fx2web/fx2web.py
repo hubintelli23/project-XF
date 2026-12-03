@@ -87,12 +87,17 @@ def main(blend, fbxdir, outdir):
     for key, fxid in IDS.items():
         if key not in fbxs: print('FBX 없음:', key); continue
         G = fbxgeo.load(fbxs[key]); names = set(G)
+        TF = fbxgeo.transforms(fbxs[key])      # 위치 · 회전 · 크기는 FBX 기준 (FBX 에서 고친 위치가 반영됨)
+        def wm(n): return TF[n] if n in TF else world_m(sc, n)
+        def wm_at(n, f):
+            if n in TF: return TF[n] @ np.linalg.inv(world_m(sc, n)) @ world_at(sc, n, f)
+            return world_at(sc, n, f)
         best = max(((len(names & set(allobs(c))), c) for c in sc.cols if sc.cols[c]['obs']), key=lambda x: x[0])
         col = best[1]; obs = sc.cols[col]['obs']
         tops = [n for n in obs if not sc.obs[n]['parent'] or sc.obs[n]['parent'] not in obs]
         def desc(n): return sum(1 for m in obs if is_desc(sc, m, n))
         root = next((n for n in tops if n.strip() == col.strip()), None) or max(tops, key=desc)
-        o = world_m(sc, root)[:3, 3]; org = np.array([o[0], o[1], 0.0])
+        o = wm(root)[:3, 3]; org = np.array([o[0], o[1], 0.0])
         objs = [n for n in G if n in sc.obs]
         # 시간 범위
         fr = []; animated = set()
@@ -115,7 +120,7 @@ def main(blend, fbxdir, outdir):
                 if ps['sta'] > f1 or ps['end'] < f0:      # 다른 이펙트 시간대에 맞춰져 있으면 이 이펙트 시작에 맞춤
                     sh = f0 + 2 - ps['sta']; ps['sta'] += sh; ps['end'] += sh
                     print('   파티클 시간 이동:', n, ps['name'], '%+g 프레임' % sh)
-                em = particles_for(sc, n, ps, G[n], org, geometry, add_material, FPS)
+                em = particles_for(sc, n, ps, G[n], org, geometry, add_material, FPS, wm(n))
                 if em: parts.append(em); f1 = max(f1, em['maxDeath'])
         f1 = max(f1, f0 + 4)
         eff = {'name': col, 'start': f0, 'end': f1, 'dur': (f1 - f0) / FPS, 'objects': [], 'particles': parts}
@@ -123,9 +128,9 @@ def main(blend, fbxdir, outdir):
             g = G[n]; mats = []
             if n in animated:
                 for f in range(int(math.floor(f0)), int(math.ceil(f1)) + 1):
-                    W = world_at(sc, n, f).copy(); W[:3, 3] -= org; mats.append(W.T.ravel().tolist())
+                    W = wm_at(n, f).copy(); W[:3, 3] -= org; mats.append(W.T.ravel().tolist())
             else:
-                W = world_m(sc, n).copy(); W[:3, 3] -= org; mats.append(W.T.ravel().tolist())
+                W = wm(n).copy(); W[:3, 3] -= org; mats.append(W.T.ravel().tolist())
             for slot, tris in g['tris'].items():
                 mn = g['mats'][slot] if slot < len(g['mats']) else (g['mats'][0] if g['mats'] else None)
                 if not add_material(mn): continue
@@ -189,7 +194,7 @@ def slerp(a, b, t):
     if d > .9995: r = a + (b - a) * t; return r / np.linalg.norm(r)
     th = math.acos(d); return (math.sin((1 - t) * th) * a + math.sin(t * th) * b) / math.sin(th)
 
-def particles_for(sc, emitter, ps, g, org, geometry, add_material, FPS):
+def particles_for(sc, emitter, ps, g, org, geometry, add_material, FPS, Wem):
     if ps['type'] != 0 or ps['ren_as'] not in (7, 8): return None          # 방출형 · 오브젝트/컬렉션 표시만
     if ps['ren_as'] == 8 and ps['group'] and ps['group'] in sc.cols: proto_names = sc.cols[ps['group']]['obs']
     elif ps['ren_as'] == 7 and ps['ob']: proto_names = [ps['ob']]
@@ -209,7 +214,7 @@ def particles_for(sc, emitter, ps, g, org, geometry, add_material, FPS):
     if not protos: return None
     nobj = len(proto_names)
     # 방출면 (모디파이어 적용된 FBX 메시, 원점 기준 월드)
-    W = world_m(sc, emitter).copy(); W[:3, 3] -= org
+    W = Wem.copy(); W[:3, 3] -= org
     tri = np.concatenate(list(g['tris'].values()))
     A = (g['P'][tri[:, 0]] @ W[:3, :3].T + W[:3, 3]); B = (g['P'][tri[:, 1]] @ W[:3, :3].T + W[:3, 3]); C = (g['P'][tri[:, 2]] @ W[:3, :3].T + W[:3, 3])
     area = np.linalg.norm(np.cross(B - A, C - A), axis=1) / 2

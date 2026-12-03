@@ -304,3 +304,7 @@ body.touch #ttop button:nth-child(3){left:calc(max(16px,env(safe-area-inset-left
 body.touch #heat div{width:46px}
 body.touch #sync-val{overflow:hidden;text-overflow:ellipsis}
 body.touch #sync-val{margin-left:-60px;margin-right:-60px}
+
+.lo-master{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.lo-master h3{font-size:14px;margin:0 0 6px}.lo-master h3 small{color:var(--dim);font-weight:400;margin-left:6px}.lo-master .chk small{color:var(--dim)}
+#m-type,#m-skill{display:flex;flex-wrap:wrap;gap:6px}#m-type .lo-opt,#m-skill .lo-opt{flex:1 1 150px}
+#lo-master .lo-opt.on{border-color:#cbb8ff;background:rgba(203,184,255,.14);box-shadow:0 0 0 1px #cbb8ff inset}

@@ -26,3 +26,8 @@
 ## 블렌더 이펙트 (v0.6.3)
 - `fx/xf_fx.json` 이 있으면 신스 · 제로 · 하모닉 싱크로의 공격 · 스킬에 블렌더 이펙트(파티클 포함)가 나옵니다. WebGL2 · WebGL1 모두 지원.
 - 새 이펙트 추가: 컬렉션별 FBX 를 폴더에 모아 `python tools/fx2web/fx2web.py XF_Skills.blend FBX폴더 fx` → 행동 연결은 `js/assets/blenderfx.js` 의 MAP.
+
+## v0.6.6
+- 발광(블룸): js/post.js — 장면을 텍스처에 그린 뒤 밝은 부분만 뽑아 3단계로 흐려서 더함. 설정에서 세기 조절.
+- 마스터 모드(` 또는 F2) 아래쪽 '버스트 모드': 무한 유지 / C 버스트 종류 / V 버스트 스킬.
+- 스킬 공중제비: game.js flipPose · G.flip(시간, 방향, 높이), 어떤 스킬이 도는지는 blenderfx.js onAct.

@@ -10,7 +10,11 @@ let R = null;
 G.mode='title'; G.time=0; G.hitstop=0; G.slow=0;
 G.enemies=[]; G.proj=[]; G.fx=[]; G.tele=[]; G.nums=[]; G.picks=[]; G.pillars=[]; G.ghosts=[];
 G.cam={yaw:Math.PI,pitch:.3,dist:5.4,tx:0,ty:1.5,tz:0,shake:0,cine:0,pos:[0,3,6]};
-G.settings={sens:1,invertY:false,nums:true,shake:true,quality:1,autoRes:true,resMax:1};
+G.master={infBurst:false,burstType:'auto',burstSkill:'auto'};
+try{ Object.assign(G.master,JSON.parse(localStorage.getItem('xf_master')||'{}')); }catch(e){}
+G.saveMaster=function(){ try{ localStorage.setItem('xf_master',JSON.stringify(G.master)); }catch(e){} };
+G.settings={sens:1,invertY:false,nums:true,shake:true,quality:1,autoRes:true,resMax:1,bloom:1};
+try{ const b=localStorage.getItem('xf_bloom'); if(b!==null) G.settings.bloom=+b; }catch(e){}
 G.stats={kills:0,maxCombo:0,start:0};
 G.flags={};
 // 이펙트 색·함수는 assets/effects.js
@@ -61,9 +65,9 @@ G.endHarm=endHarm;
 function updateSync(dt){
   if(P.harmT>0){ P.sync=50;
     // 신체 한계 ↔ 코어 한계: 서로를 가속
-    const hb=P.burst==='harm'?SY.HARM_BURST_HEAT:1;
-    P.core=Math.min(100,P.core+SY.CORE_RATE*(1+P.body/SY.HEAT_CROSS)*hb*dt);
-    P.body=Math.min(100,P.body+SY.BODY_RATE*(1+P.core/SY.HEAT_CROSS)*hb*dt);
+    const hb=P.burst==='harm'?(G.master.infBurst?0:SY.HARM_BURST_HEAT):1;
+    P.core=Math.min(100,P.core+SY.CORE_RATE*(1+P.body/SY.HEAT_CROSS)*(G.master.infBurst&&P.burst?0:hb)*dt);
+    P.body=Math.min(100,P.body+SY.BODY_RATE*(1+P.core/SY.HEAT_CROSS)*(G.master.infBurst&&P.burst?0:hb)*dt);
     if(P.core>=100) endHarm(true); }
   else { P.afterT=Math.max(0,P.afterT-dt);
     P.core=Math.max(0,P.core-SY.CORE_COOL*(P.afterT>0?.5:1)*dt);
@@ -98,7 +102,8 @@ function mult(kind){
   if(P.burst==='harm') m*=SY.HARM_BURST_POWER;
   return m;
 }
-function damageEnemy(e,base,o,nx,nz){
+function damageEnemy(e,base,o,nx,nz){ const nf=G.fx.length; const r=damageEnemy0(e,base,o,nx,nz); for(let i=nf;i<G.fx.length;i++) G.fx[i].keep=1; return r; }
+function damageEnemy0(e,base,o,nx,nz){
   nx=nx||0; nz=nz||0; o=o||{};
   if(e.dead||e.spawnT>0||e.invuln>0) return;
   const s=stateOf(); const tru=o.kind==='true'||s==='harm';
@@ -331,7 +336,16 @@ function startAct(type,extra){
   runAct(0);
 }
 function runAct(dt){
-  const a=P.act; if(!a)return; const d=ACT[a.type]; const t0=a.t; a.t+=dt;
+  const a=P.act; if(!a)return;
+  if(!a.bfx) return runAct0(a,dt);
+  // 블렌더 이펙트가 나오는 행동: 기존 도형 이펙트 · 투사체 모양은 숨김 (판정 · 피격 표시는 그대로)
+  const nf=G.fx.length, np=G.proj.length;
+  runAct0(a,dt);
+  for(let i=np;i<G.proj.length;i++){ const p=G.proj[i]; if(p.owner==='player'){ p.hide=1; p.trail=false; p.noFx=1; } }
+  if(G.fx.length>nf){ const keep=G.fx.slice(nf).filter(f=>f.keep); G.fx.length=nf; G.fx.push(...keep); }
+}
+function runAct0(a,dt){
+  const d=ACT[a.type]; const t0=a.t; a.t+=dt;
   if(d.ev) for(const [te,fn] of d.ev){ if((a.first?t0<=te:t0<te)&&a.t>=te){ fn(a); if(P.act!==a)return; } }
   if(d.tick) d.tick(a,dt);
   a.first=false;
@@ -375,12 +389,13 @@ function skill(k){
 /* ---- 버스트 모드: C 켜기/끄기 · V 버스트 스킬 ---- */
 const BURST_NAME={astral:'아르카나 버스트',neo:'오버로드 버스트',harm:'하모닉 버스트'};
 G.burstEnergy=function(){ return P.sync<50?50-P.sync:P.sync-50; };
-G.burstSkillId=function(){ if(!P.burst)return null; if(P.burst==='astral') return P.orbitT>0?'orbitShot':'orbit'; if(P.burst==='neo') return 'rush'; return 'harmo'; };
+G.burstSkillId=function(){ if(!P.burst)return null; const ms=G.master.burstSkill; if(ms&&ms!=='auto'&&XF.SKILLS[ms]) return (ms==='orbit'&&P.orbitT>0)?'orbitShot':ms; if(P.burst==='astral') return P.orbitT>0?'orbitShot':'orbit'; if(P.burst==='neo') return 'rush'; return 'harmo'; };
 function burstOff(reason){ if(!P.burst)return; const s=P.burst; P.burst=null; G.msg(BURST_NAME[s]+' OFF'+(reason?' — '+reason:''),'#9fb3c8'); A.play('ui'); }
 function toggleBurst(){
   if(P.burst){ burstOff(); return; }
-  const s=stateOf();
-  if(s==='harm'){ if(P.core>=SY.HARM_BURST_MAX_CORE){ G.msg('코어 과열 '+Math.round(P.core)+'% — 하모닉 버스트 불가','#ff8a6b'); G.ui.denied('c'); return; } }
+  const M=G.master; const s=M.burstType!=='auto'?M.burstType:stateOf();
+  if(M.infBurst||M.burstType!=='auto'){ /* 마스터 모드: 조건 없이 켬 */ }
+  else if(s==='harm'){ if(P.core>=SY.HARM_BURST_MAX_CORE){ G.msg('코어 과열 '+Math.round(P.core)+'% — 하모닉 버스트 불가','#ff8a6b'); G.ui.denied('c'); return; } }
   else if(G.burstEnergy()<SY.BURST_MIN){ G.msg('에너지 부족 — '+(s==='astral'?'아르카나':'오버로드')+' 쪽으로 더 치우쳐야 한다','#9fb3c8'); G.ui.denied('c'); return; }
   P.burst=s; const c=s==='astral'?C_ELF:s==='neo'?C_CY:C_HARM;
   A.play(s==='astral'?'elf':s==='neo'?'cyber':'harm'); G.msg(BURST_NAME[s]+' ON',XF.STATES[s].color,true); G.cam.shake=.3;
@@ -391,12 +406,13 @@ function burstSkill(){
   if(!id){ G.msg('버스트 모드가 꺼져 있다 — C','#9fb3c8'); G.ui.denied('v'); return; }
   if(id==='orbitShot'){ P.orbitT=0; startAct('orbitShot'); return; }
   if(P.cd.st>0){ G.ui.denied('v'); return; }
-  P.cd.st=XF.SKILLS[id].cd; if(P.harmT>0) P.body=Math.min(100,P.body+SY.BODY_PER_SKILL); startAct(id);
+  P.cd.st=XF.SKILLS[id].cd||(['nova','annih','origin'].includes(id)?8:1); if(id==='harmo'&&P.cd.st>0&&G.master.infBurst) P.cd.st=Math.min(P.cd.st,1.6); if(P.harmT>0) P.body=Math.min(100,P.body+SY.BODY_PER_SKILL); startAct(id);
 }
 function updateBurst(dt){
   if(!P.burst)return;
   const s=stateOf();
-  if(s!==P.burst){ burstOff('상태 변화'); return; }
+  if(G.master.infBurst) return;                                   // 마스터 모드: 버스트 무한 유지
+  if(s!==P.burst){ if(G.master.burstType==='auto'){ burstOff('상태 변화'); } return; }
   if(s==='astral'){ P.sync=Math.min(SY.HARM_MIN-.5,P.sync+SY.BURST_DRAIN*dt); if(G.burstEnergy()<=50-(SY.HARM_MIN-.5)+.01) burstOff('에너지 소진'); }
   else if(s==='neo'){ P.sync=Math.max(SY.HARM_MAX+.5,P.sync-SY.BURST_DRAIN*dt); if(G.burstEnergy()<=(SY.HARM_MAX+.5)-50+.01) burstOff('에너지 소진'); }
 }
@@ -437,7 +453,7 @@ function updateProj(dt){
           if(p.explode){ p.life=0; break; }
           p.set&&p.set.add(e); { const sp=Math.hypot(p.vx,p.vz)||1; damageEnemy(e,p.dmg,{kind:p.kind,ult:p.ult,resist:p.resist,knock:2},p.vx/sp,p.vz/sp); }
           if(!p.pierce){p.life=0;break;} } }
-      if(p.life<=0&&p.explode){ burst(p.x,p.y,p.z,p.c,p.explode,.25); A.play('heavy',1.6);
+      if(p.life<=0&&p.explode){ if(!p.noFx) burst(p.x,p.y,p.z,p.c,p.explode,.25); A.play('heavy',1.6);
         hitArc(p.x,p.z,0,p.explode,Math.PI,p.dmg,{kind:p.kind,set:new Set(),ult:p.ult,resist:p.resist,knock:3,anyY:true}); p.explode=0; }
     } else {
       if(!P.dead&&Math.hypot(P.x-p.x,P.z-p.z)<p.r+.45&&p.y>P.y-.3&&p.y<P.y+2.2&&!(p.set&&p.set.has(P))){
@@ -447,7 +463,16 @@ function updateProj(dt){
   }
   G.proj=G.proj.filter(p=>p.life>0);
 }
+/* 스킬 사용 시 공중제비(덤블링) — 보이는 자세만 회전, 판정 위치는 그대로 (v0.6.6) */
+function flipPose(){
+  const f=P.flip; if(!f||f.t>=f.dur) return {dx:0,dy:0,dz:0,rx:0};
+  const k=f.t/f.dur, e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2, th=e*Math.PI*2*(f.dir||1), c=.95;
+  const fz=-c*Math.sin(th);
+  return {dx:Math.sin(P.yaw)*fz, dy:c-c*Math.cos(th)+Math.sin(Math.PI*k)*(f.hop||.7), dz:Math.cos(P.yaw)*fz, rx:th};
+}
+G.flip=function(dur,dir,hop){ P.flip={t:0,dur:dur||.6,dir:dir||1,hop:hop===undefined?.7:hop}; };
 function updateFx(dt){
+  if(P.flip) P.flip.t+=dt;
   XF.FX.update(dt); if(XF.BFX&&XF.BFX.update) XF.BFX.update(dt);
   for(const n of G.nums) n.t+=dt; G.nums=G.nums.filter(n=>n.t<.9);
   for(const g of G.ghosts) g.t-=dt; G.ghosts=G.ghosts.filter(g=>g.t>0);
@@ -812,7 +837,7 @@ function render(dt){
     const rig=G.rigs[P.char];
     for(const g of G.ghosts){ R.ovr={c:g.c,o:{add:1,a:g.t*1.6}}; rig.root.p=[g.x,g.y,g.z]; rig.root.r=[0,g.yaw,0]; rig.root.render(R); }
     R.ovr=P.iframe>0&&P.act&&P.act.type==='dodge'?{c:null,o:{e:[.15,.15,.2]}}:(P.hurtT>.2?{c:[1,.4,.45],o:{e:[.4,0,0]}}:null);
-    rig.root.p=[P.x,P.y,P.z]; rig.root.r=[0,P.yaw,0]; rig.root.render(R); R.ovr=null;
+    const fl=flipPose(); rig.root.p=[P.x+fl.dx,P.y+fl.dy,P.z+fl.dz]; rig.root.r=[fl.rx,P.yaw,0]; rig.root.render(R); R.ovr=null;
     shadow(P.x,P.z,.6,.5*Math.max(.2,1-P.y/6));
     R.light(P.x,1.5,P.z,P.char==='synthe'?[.2,.8,.5]:[.2,.5,1],4);
     if(G.phantom){ const ph=G.phantom, r2=G.rigs[ph.char]; R.ovr={c:ph.char==='synthe'?C_ELF:C_RED,o:{add:1,a:.55}};
@@ -883,6 +908,7 @@ function render(dt){
   }
   // 투사체
   for(const p of G.proj){
+    if(p.hide) continue;
     const yaw=Math.atan2(p.vx,p.vz);
     if(p.spear) R.drawTRS('cone',p.x,p.y,p.z,Math.PI/2,yaw,0,.22,1.6,.22,p.c,{add:1,a:1});
     else if(p.mesh==='arcW') R.drawTRS('arcW',p.x,p.y,p.z,p.rot||0,-yaw+Math.PI/2+(p.spin?G.time*14:0),0,1.4,1,1.4,p.c,{add:1,a:.9});
@@ -932,6 +958,7 @@ G.boot=function(canvas){
   R=G.R=new XF.Renderer(canvas); W.build();
   if(XF.Input.touch){ R.maxDpr=1.5; R.scale=.8; XF.Input._tuned=true; }
   G.rigs.synthe=M.synthe(); G.rigs.zero=M.zero();
+  if(XF.Post&&!R.post){ R.post=new XF.Post(R); R.post.strength=G.settings.bloom; }
   if(XF.BFX) XF.BFX.load(R);
   if(XF.CharModels){ XF.CharModels.load(R); XF.CharModels.attach(G.rigs.synthe,'synthe'); XF.CharModels.attach(G.rigs.zero,'zero'); } resetPlayer('synthe'); P.x=0;P.z=-2;
   setupStage();

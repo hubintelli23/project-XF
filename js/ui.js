@@ -38,6 +38,7 @@ U.init=function(){
   const bindR=(id,fn)=>{ const el=$(id),out=el.nextElementSibling; const f=()=>{ out.textContent=(+el.value).toFixed(2).replace(/\.?0+$/,''); fn(+el.value); }; el.oninput=f; f(); };
   bindR('#o-sens',v=>G.settings.sens=v); bindR('#o-vol',v=>A.setVol(v)); bindR('#o-res',v=>{ G.settings.resMax=v; if(G.R)G.R.scale=Math.min(G.R.scale,v); if(G.R&&!G.settings.autoRes)G.R.scale=v; });
   { const q=$('#o-fxq'); if(XF.BFX) q.value=XF.BFX.samples; bindR('#o-fxq',v=>{ if(XF.BFX){ XF.BFX.samples=v; try{localStorage.setItem('xf_fx_samples',v);}catch(e){} } }); }
+  { const b=$('#o-bloom'); b.value=G.settings.bloom; bindR('#o-bloom',v=>{ G.settings.bloom=v; if(G.R&&G.R.post)G.R.post.strength=v; try{localStorage.setItem('xf_bloom',v);}catch(e){} }); }
   bindR('#o-tsens',v=>XF.Input.touchSens=v); $('#o-auto').onchange=e=>G.settings.autoRes=e.target.checked;
   $('#o-inv').onchange=e=>G.settings.invertY=e.target.checked; $('#o-num').onchange=e=>G.settings.nums=e.target.checked; $('#o-shake').onchange=e=>G.settings.shake=e.target.checked;
   buildTabs();
@@ -111,7 +112,20 @@ function renderLoadout(){
   const n=[lo.q,lo.e].filter(k=>SK[k].side==='elf').length;
   $('#lo-note').innerHTML=`현재 구성: <b>${n===2?'엘프 2':n===0?'사이보그 2':'엘프 1 · 사이보그 1'}</b> — 엘프 스킬은 게이지를 아르카나 쪽으로, 사이보그 스킬은 오버로드 쪽으로 ${XF.SYNC.SKILL_SHIFT}씩 움직입니다.<br><b>C</b>로 현재 상태의 버스트 모드를 켜고 끄며, 켜진 동안 <b>V</b>로 버스트 스킬: 아르카나 ${SK.orbit.name} · 오버로드 ${SK.rush.name} · 하모닉 ${SK.harmo.name}. 하모닉 상태의 R은 ${SK.origin.name}.`;
   $$('#loadout .lo-opt').forEach(b=>b.onclick=()=>{ lo[b.dataset.slot]=b.dataset.id; A.play('ui'); renderLoadout(); });
+  renderMasterBurst();
   $$('#lo-presets button').forEach(b=>b.onclick=()=>{ const p=XF.PRESETS[+b.dataset.p]; lo={q:p.q,e:p.e,r:p.r}; A.play('ui'); renderLoadout(); });
+}
+/* 마스터 모드 — 버스트 설정: 무한 유지 · 버스트 종류(C) · 버스트 중 발동 스킬(V) */
+function renderMasterBurst(){
+  const box=$('#lo-master'); if(!box) return; box.style.display=loMode==='master'?'':'none'; if(loMode!=='master') return;
+  const M=G.master, SK=XF.SKILLS;
+  const TYPES=[['auto','자동','현재 싱크로 상태를 따름'],['astral','아르카나 버스트','엘프 · 마력 쪽'],['neo','오버로드 버스트','사이보그 · 기계 쪽'],['harm','하모닉 버스트','50 : 50 · 진명']];
+  const SKILLS=[['auto','자동','버스트 종류에 맞는 기본 스킬 (궤도 · 쇄도포 · 하모닉 슬래시)']].concat(['orbit','rush','harmo','lance','gale','barrier','pile','nova','annih','origin'].filter(k=>SK[k]).map(k=>[k,SK[k].name,(SK[k].side==='elf'?'ELF':SK[k].side==='cyber'?'CYBER':'HARMONIC')+(['nova','annih','origin'].includes(k)?' · 궁극기':'')]));
+  const btn=(grp,v,name,sub)=>`<button class="lo-opt ${M[grp]===v?'on':''}" data-m="${grp}" data-v="${v}"><b>${name}</b><small>${sub}</small></button>`;
+  $('#m-type').innerHTML=TYPES.map(t=>btn('burstType',...t)).join('');
+  $('#m-skill').innerHTML=SKILLS.map(t=>btn('burstSkill',...t)).join('');
+  const inf=$('#m-inf'); inf.checked=!!M.infBurst; inf.onchange=()=>{ M.infBurst=inf.checked; G.saveMaster(); A.play('ui'); };
+  $$('#lo-master [data-m]').forEach(b=>b.onclick=()=>{ M[b.dataset.m]=b.dataset.v; G.saveMaster(); A.play('ui'); renderMasterBurst(); });
 }
 function buildStation(){
   const P=G.player; $('#st-ore').textContent=P.ore;

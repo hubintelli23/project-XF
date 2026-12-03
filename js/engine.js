@@ -124,6 +124,7 @@ class Renderer{
   light(x,y,z,c,r){ this.lights.push([x,y,z,c[0],c[1],c[2],r]); }
   flush(){
     const gl=this.gl,u=this.u;
+    if(this.post)this.post.begin();
     gl.clearColor(this.fogColor[0],this.fogColor[1],this.fogColor[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniformMatrix4fv(u.uVP,false,this.vp);gl.uniform3fv(u.uFogC,this.fogColor);gl.uniform1f(u.uFogD,this.fogDen);
     gl.uniform3fv(u.uL,this.lightDir);gl.uniform3fv(u.uCam,this.camPos);gl.uniform1f(u.uTime,this.time);
@@ -145,6 +146,7 @@ class Renderer{
     for(const q of ad)this._dc(q);
     if(this.afterFx)this.afterFx();
     gl.depthMask(true);
+    if(this.post)this.post.end();
     this.queue.length=0;this.poolI=0;this.lights.length=0;
   }
   _dc(q){

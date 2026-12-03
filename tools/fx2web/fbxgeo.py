@@ -12,6 +12,36 @@ def _objs(path):
 
 def _nm(o): return o.props[1].split('\x00')[0]
 
+def _rot(e):
+    import math
+    x, y, z = [math.radians(a) for a in e]
+    cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
+    Rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]]); Ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]); Rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+    return Rz @ Ry @ Rx
+
+def transforms(path):
+    """FBX 의 모든 Model 월드 행렬을 블렌더 좌표(Z 위, m 단위)로 반환"""
+    objs, conns = _objs(path)
+    par = {}
+    for kind, a, bb in conns:
+        if kind == 'OO' and a in objs and objs[a].name == 'Model' and bb in objs and objs[bb].name == 'Model': par[a] = bb
+    loc = {}
+    for oid, o in objs.items():
+        if o.name != 'Model': continue
+        P = {'Lcl Translation': [0, 0, 0], 'Lcl Rotation': [0, 0, 0], 'Lcl Scaling': [1, 1, 1], 'PreRotation': [0, 0, 0], 'PostRotation': [0, 0, 0]}
+        p70 = o.first('Properties70')
+        for c in (p70.children if p70 else []):
+            if c.props[0] in P: P[c.props[0]] = [float(v) for v in c.props[4:7]]
+        M = np.eye(4)
+        R = _rot(P['PreRotation']) @ _rot(P['Lcl Rotation']) @ np.linalg.inv(_rot(P['PostRotation']))
+        M[:3, :3] = R @ np.diag(P['Lcl Scaling']); M[:3, 3] = P['Lcl Translation']; loc[oid] = M
+    W = {}
+    def g(i):
+        if i not in W: W[i] = (g(par[i]) @ loc[i]) if i in par else loc[i]
+        return W[i]
+    A = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1.0]]) @ np.diag([.01, .01, .01, 1])
+    return {_nm(objs[i]): A @ g(i) for i in loc}
+
 def load(path):
     objs, conns = _objs(path)
     kids = {}
