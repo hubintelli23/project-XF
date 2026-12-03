@@ -206,7 +206,7 @@ const pose=(a,b,t0,t1,t)=>M.mix(M.poses[a],M.poses[b],clamp((t-t0)/(t1-t0),0,1))
 function moveFwd(sp,dt){ const [fx,fz]=fwd(); P.vx=fx*sp; P.vz=fz*sp; }
 function comboHit(dmg,r,half,o){ o=Object.assign({kind:'phys',set:new Set()},o); const [fx,fz]=fwd();
   const n=hitArc(P.x+fx*.4,P.z+fz*.4,P.yaw,r,half,dmg,o); return n; }
-function slashFx(yaw,y,tilt,r,col,mesh,dur){ XF.FX.slash(P.x+Math.sin(P.yaw)*.4,P.y+(y||1),P.z+Math.cos(P.yaw)*.4,yaw,tilt,r,col,mesh,dur); }
+function slashFx(yaw,y,tilt,r,col,mesh,dur){ if(P.act&&P.act.bfx) return; XF.FX.slash(P.x+Math.sin(P.yaw)*.4,P.y+(y||1),P.z+Math.cos(P.yaw)*.4,yaw,tilt,r,col,mesh,dur); }
 const charCol=()=>P.char==='synthe'?C_ELF:C_CY;
 const stCol=()=>{const s=stateOf();return s==='astral'?C_ELF:s==='neo'?C_CY:C_HARM;};
 
@@ -240,7 +240,7 @@ const ACT = {
   plunge:{dur:3,cancel:9,air:1,armor:1,pose:t=>M.poses.plunge,until:a=>a.landed,
       tick:(a,dt)=>{ if(a.t<.12){P.vy=5;} else P.vy=-34; P.vx=P.vz=0; },
       ev:[[0,a=>{A.play('dash');}]],
-      land:a=>{ a.landed=true; A.play('boom'); G.cam.shake=.5; ring(P.x,.2,P.z,charCol(),5,.4); burst(P.x,.6,P.z,charCol(),2.6,.3);
+      land:a=>{ a.landed=true; A.play('boom'); if(XF.BFX) XF.BFX.onAct(P,'plungeLand'); G.cam.shake=.5; ring(P.x,.2,P.z,charCol(),5,.4); burst(P.x,.6,P.z,charCol(),2.6,.3);
         for(let i=0;i<8;i++){ const an=i/8*Math.PI*2; spike(P.x+Math.cos(an)*2.4,P.z+Math.sin(an)*2.4,charCol(),.9); }
         const n=hitArc(P.x,P.z,0,4.6,Math.PI,XF.MOVES.jheavy.dmg,{kind:'phys',set:new Set(),launch:6,knock:6,hs:.09,anyY:false,yUp:3.5,ult:3,poise:50});
         P.recover=.3; }},
@@ -327,6 +327,7 @@ function startAct(type,extra){
   if(d.iframe) P.iframe=type==='dodge'?.3:d.dur;
   if(type==='c1'){ const e=faceTarget(7); if(e){P.act.target=e;P.act.tdist=Math.max(0,Math.hypot(e.x-P.x,e.z-P.z)-1.4);} }
   else if(['c2','c3','c4','heavy','air','plunge'].includes(type)) faceTarget(type==='plunge'?5:6);
+  if(XF.BFX&&XF.BFX.onAct(P,type)) P.act.bfx=true;   // 블렌더 이펙트 (v0.6.3)
   runAct(0);
 }
 function runAct(dt){
@@ -447,7 +448,7 @@ function updateProj(dt){
   G.proj=G.proj.filter(p=>p.life>0);
 }
 function updateFx(dt){
-  XF.FX.update(dt);
+  XF.FX.update(dt); if(XF.BFX&&XF.BFX.update) XF.BFX.update(dt);
   for(const n of G.nums) n.t+=dt; G.nums=G.nums.filter(n=>n.t<.9);
   for(const g of G.ghosts) g.t-=dt; G.ghosts=G.ghosts.filter(g=>g.t>0);
   for(const t of G.tele) t.t+=dt; G.tele=G.tele.filter(t=>t.t<t.dur&&!(t.owner&&(t.owner.dead||t.owner.hitCancel===t)));
@@ -931,6 +932,7 @@ G.boot=function(canvas){
   R=G.R=new XF.Renderer(canvas); W.build();
   if(XF.Input.touch){ R.maxDpr=1.5; R.scale=.8; XF.Input._tuned=true; }
   G.rigs.synthe=M.synthe(); G.rigs.zero=M.zero();
+  if(XF.BFX) XF.BFX.load(R);
   if(XF.CharModels){ XF.CharModels.load(R); XF.CharModels.attach(G.rigs.synthe,'synthe'); XF.CharModels.attach(G.rigs.zero,'zero'); } resetPlayer('synthe'); P.x=0;P.z=-2;
   setupStage();
   requestAnimationFrame(t=>{last=t;loop(t);});

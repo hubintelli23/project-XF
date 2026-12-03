@@ -107,7 +107,7 @@ class Model{
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR); this.tex[ti]=tx; URL.revokeObjectURL(img.src); };
       img.src=URL.createObjectURL(blob); });
     // 메시
-    const uint32=gl.getExtension('OES_element_index_uint');
+    const uint32=R.gl2||gl.getExtension('OES_element_index_uint');
     this.prims=[];
     for(const p of json.meshes[0].primitives){
       const a=p.attributes, mt=json.materials[p.material]||{}, pbr=mt.pbrMetallicRoughness||{};

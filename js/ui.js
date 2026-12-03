@@ -37,6 +37,7 @@ U.init=function(){
   // 설정
   const bindR=(id,fn)=>{ const el=$(id),out=el.nextElementSibling; const f=()=>{ out.textContent=(+el.value).toFixed(2).replace(/\.?0+$/,''); fn(+el.value); }; el.oninput=f; f(); };
   bindR('#o-sens',v=>G.settings.sens=v); bindR('#o-vol',v=>A.setVol(v)); bindR('#o-res',v=>{ G.settings.resMax=v; if(G.R)G.R.scale=Math.min(G.R.scale,v); if(G.R&&!G.settings.autoRes)G.R.scale=v; });
+  { const q=$('#o-fxq'); if(XF.BFX) q.value=XF.BFX.samples; bindR('#o-fxq',v=>{ if(XF.BFX){ XF.BFX.samples=v; try{localStorage.setItem('xf_fx_samples',v);}catch(e){} } }); }
   bindR('#o-tsens',v=>XF.Input.touchSens=v); $('#o-auto').onchange=e=>G.settings.autoRes=e.target.checked;
   $('#o-inv').onchange=e=>G.settings.invertY=e.target.checked; $('#o-num').onchange=e=>G.settings.nums=e.target.checked; $('#o-shake').onchange=e=>G.settings.shake=e.target.checked;
   buildTabs();

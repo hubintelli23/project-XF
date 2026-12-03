@@ -22,3 +22,7 @@
 - `models/synthe.glb`, `models/zero.glb` 가 있으면 도형 캐릭터 대신 그 모델을 그립니다. 없으면 예전 도형 캐릭터.
 - VRoid 등에서 만든 VRM 은 `python3 tools/vrm2web.py 원본.vrm models/synthe.glb` 로 변환 (numpy, Pillow 필요).
 - GitHub Pages 에서 동작합니다. 내 컴퓨터에서 index.html 을 더블클릭해 열면 브라우저 보안 때문에 모델을 못 읽으므로 도형 캐릭터로 나옵니다 (로컬 확인은 `python3 -m http.server` 로).
+
+## 블렌더 이펙트 (v0.6.3)
+- `fx/xf_fx.json` 이 있으면 신스 · 제로 · 하모닉 싱크로의 공격 · 스킬에 블렌더 이펙트(파티클 포함)가 나옵니다. WebGL2 · WebGL1 모두 지원.
+- 새 이펙트 추가: 컬렉션별 FBX 를 폴더에 모아 `python tools/fx2web/fx2web.py XF_Skills.blend FBX폴더 fx` → 행동 연결은 `js/assets/blenderfx.js` 의 MAP.

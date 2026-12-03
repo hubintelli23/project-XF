@@ -76,7 +76,7 @@ class Renderer{
   constructor(canvas){
     this.canvas=canvas;
     const opt={antialias:true,alpha:false,premultipliedAlpha:false,preserveDrawingBuffer:false};
-    const gl=this.gl=canvas.getContext('webgl',opt)||canvas.getContext('experimental-webgl',opt);
+    const gl=this.gl=(/[?&]gl1\b/.test(location.search)?null:canvas.getContext('webgl2',opt))||canvas.getContext('webgl',opt)||canvas.getContext('experimental-webgl',opt); this.gl2=(typeof WebGL2RenderingContext!=='undefined')&&gl instanceof WebGL2RenderingContext;
     if(!gl)throw new Error('WebGL을 사용할 수 없습니다');
     const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;};
     const p=this.prog=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);
@@ -143,6 +143,7 @@ class Renderer{
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
     if(this.afterAdd)this.afterAdd();
     for(const q of ad)this._dc(q);
+    if(this.afterFx)this.afterFx();
     gl.depthMask(true);
     this.queue.length=0;this.poolI=0;this.lights.length=0;
   }
