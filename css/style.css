@@ -312,3 +312,20 @@ body.touch #sync-val{margin-left:-60px;margin-right:-60px}
 #practice h4{margin:0 0 6px;font-size:12px;letter-spacing:.2em;color:#ffd36b}#practice div{display:flex;justify-content:space-between;gap:12px;margin:2px 0}#practice b{font-family:var(--mono);color:#fff}
 #lo-prac .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#m-dummy{display:flex;flex-wrap:wrap;gap:6px}#m-dummy .lo-opt{flex:1 1 120px}
 #lo-cheat .lo-opt.on,#lo-prac .lo-opt.on{border-color:#ffd36b;background:rgba(255,211,107,.12)}
+/* ===== 싱크로 게이지 색 (v0.6.9) — 신스(아르카나 쪽) · 제로(오버로드 쪽) · 하모닉 =====
+   중심 발광 / 기본 에너지 / 외곽 발광 */
+:root{--sy-core:#C9FFFF;--sy-base:#36DFFF;--sy-out:#147BFF;--ze-core:#FFF0C2;--ze-base:#FF7626;--ze-out:#D9273E;--hm-core:#D6B5FF;--hm-base:#9747FF;--hm-out:#5020A8}
+#sync .l{color:var(--sy-base);text-shadow:0 0 8px var(--sy-out)}
+#sync .r{color:var(--ze-base);text-shadow:0 0 8px var(--ze-out)}
+#sync-fill-l{background:
+  linear-gradient(180deg,transparent 28%,var(--sy-core) 50%,transparent 72%),
+  linear-gradient(270deg,rgba(20,123,255,.25),var(--sy-base) 85%,var(--sy-core));
+  box-shadow:0 0 10px var(--sy-out),0 0 3px var(--sy-base)}
+#sync-fill-r{background:
+  linear-gradient(180deg,transparent 28%,var(--ze-core) 50%,transparent 72%),
+  linear-gradient(90deg,rgba(217,39,62,.25),var(--ze-base) 85%,var(--ze-core));
+  box-shadow:0 0 10px var(--ze-out),0 0 3px var(--ze-base)}
+#sync-harm{border-color:var(--hm-base);background:linear-gradient(180deg,transparent 35%,rgba(214,181,255,.35) 50%,transparent 65%);box-shadow:0 0 8px var(--hm-out),inset 0 0 6px rgba(151,71,255,.45)}
+#sync.harm #sync-track{border-color:var(--hm-core);box-shadow:0 0 18px var(--hm-base),0 0 34px var(--hm-out);background:linear-gradient(90deg,rgba(80,32,168,.35),rgba(151,71,255,.55) 50%,rgba(80,32,168,.35))}
+#sync.harm #sync-harm{border-color:var(--hm-core);background:linear-gradient(180deg,var(--hm-base),var(--hm-core) 50%,var(--hm-base));box-shadow:0 0 14px var(--hm-base),0 0 28px var(--hm-out)}
+#sync.harm #sync-mark{background:var(--hm-core);box-shadow:0 0 10px var(--hm-core),0 0 20px var(--hm-base)}

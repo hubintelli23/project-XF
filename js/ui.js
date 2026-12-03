@@ -222,7 +222,7 @@ U.frame=function(dt){
   if(hh>.01){ const r=255,gg=Math.round(244-200*hh),b=Math.round(255-215*hh); tr.style.borderColor=`rgb(${r},${gg},${b})`; tr.style.boxShadow=`0 0 ${10+18*hh}px rgba(255,${Math.round(230-190*hh)},${Math.round(255-210*hh)},${.35+.45*hh})`; }
   else { tr.style.borderColor=''; tr.style.boxShadow=''; }
   $('#heat-c').style.transform=`scaleX(${hh})`; $('#heat-b').style.transform=`scaleX(${Math.min(1,P.body/100)})`; $('#heat').classList.toggle('on',P.core>1||P.body>1);
-  const S=XF.STATES[st]; $('#state-name b').textContent=S.name; $('#state-name b').style.color=S.color; $('#state-name span').textContent=P.burst?(P.burst==='harm'?`버스트 ON · 과열 가속 ×${XF.SYNC.HARM_BURST_HEAT}`:`버스트 ON · 에너지 ${Math.round(G.burstEnergy())}`):P.harmT<=0&&P.core>=XF.SYNC.REENTRY_HEAT?`코어 냉각 중 ${Math.round(P.core)}%`:S.sub;
+  const S=XF.STATES[st]; $('#state-name b').textContent=S.name; $('#state-name b').style.color=({astral:'#36DFFF',neo:'#FF7626',harm:'#D6B5FF'})[st]||S.color; $('#state-name b').style.textShadow='0 0 10px '+(({astral:'#147BFF',neo:'#D9273E',harm:'#5020A8'})[st]||'transparent'); $('#state-name span').textContent=P.burst?(P.burst==='harm'?`버스트 ON · 과열 가속 ×${XF.SYNC.HARM_BURST_HEAT}`:`버스트 ON · 에너지 ${Math.round(G.burstEnergy())}`):P.harmT<=0&&P.core>=XF.SYNC.REENTRY_HEAT?`코어 냉각 중 ${Math.round(P.core)}%`:S.sub;
   ['q','e'].forEach((k,i)=>{ const gh=$(i?'#sync-ghost2':'#sync-ghost'); const sd=XF.SKILLS[P.load[k]].side; const ok=P.harmT<=0&&P.cd[k]<=0;
     const gv=sv+(sd==='elf'?-1:1)*XF.SYNC.SKILL_SHIFT; gh.style.display=ok?'block':'none'; if(ok) gh.style.left=Math.max(0,Math.min(100,gv))+'%'; });
   // 스킬 슬롯
